@@ -15,6 +15,12 @@ const unitesParCategorie = {
         { code: "C", libelle: "Celsius (°C)" },
         { code: "F", libelle: "Fahrenheit (°F)" },
         { code: "K", libelle: "Kelvin (K)" }
+    ],
+    monnaie: [
+        // Valeur en TND pour 1 unité de la devise (référence du 24/12/2026)
+        { code: "TND", libelle: "Dinar tunisien (TND)", tauxVersTND: 1 },
+        { code: "EUR", libelle: "Euro (EUR)", tauxVersTND: 3.3103 },
+        { code: "USD", libelle: "Dollar américain (USD)", tauxVersTND: 3.096039 }
     ]
 };
 
@@ -26,6 +32,38 @@ const selectArrivee = document.querySelector("#unite-arrivee");
 const btnInverser = document.querySelector("#btn-inverser");
 const messageErreur = document.querySelector("#message-erreur");
 const zoneResultat = document.querySelector("#resultat");
+
+const infoTaux = document.createElement("p");
+infoTaux.className = "info-taux";
+infoTaux.style.marginTop = "6px";
+infoTaux.style.fontSize = "0.85rem";
+infoTaux.style.color = "#64748b";
+zoneResultat.parentElement.appendChild(infoTaux);
+
+let sourceTaux = "Taux de référence (24/12/2026)";
+
+async function actualiserTauxMonnaie() {
+    try {
+        const res = await fetch("https://open.er-api.com/v6/latest/TND");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.result !== "success" || !data?.rates) return;
+
+        for (const devise of unitesParCategorie.monnaie) {
+            if (devise.code === "TND") {
+                devise.tauxVersTND = 1;
+            } else if (typeof data.rates[devise.code] === "number" && data.rates[devise.code] > 0) {
+                devise.tauxVersTND = 1 / data.rates[devise.code];
+            }
+        }
+        sourceTaux = "Taux en direct (open.er-api.com)";
+        if (selectCategorie.value === "monnaie") {
+            convertir();
+        }
+    } catch {
+        // Garde les taux de référence hors ligne / en cas d'erreur réseau
+    }
+}
 
 function remplirUnites() {
     const cat = selectCategorie.value;
@@ -67,11 +105,12 @@ function convertirTemperature(val, de, vers) {
     return celsius + 273.15;
 }
 
-function formaterNombre(val) {
+function formaterNombre(val, cat) {
+    const decimals = cat === "monnaie" ? 3 : 4;
     if (Math.abs(val) > 0 && Math.abs(val) < 0.01) {
         return Number(val.toPrecision(4)).toString();
     }
-    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 4 }).format(val);
+    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: decimals }).format(val);
 }
 
 function convertir() {
@@ -79,6 +118,7 @@ function convertir() {
     if (brut === "") {
         messageErreur.textContent = "Veuillez saisir une valeur numérique.";
         zoneResultat.textContent = "Résultat : —";
+        infoTaux.textContent = "";
         return;
     }
 
@@ -86,6 +126,7 @@ function convertir() {
     if (!Number.isFinite(valeurNum)) {
         messageErreur.textContent = "Valeur invalide : entrez un nombre.";
         zoneResultat.textContent = "Résultat : —";
+        infoTaux.textContent = "";
         return;
     }
 
@@ -96,6 +137,14 @@ function convertir() {
     if (cat === "temperature" && de === "K" && valeurNum < 0) {
         messageErreur.textContent = "La température en Kelvin ne peut pas être négative.";
         zoneResultat.textContent = "Résultat : —";
+        infoTaux.textContent = "";
+        return;
+    }
+
+    if (cat === "monnaie" && valeurNum < 0) {
+        messageErreur.textContent = "Le montant ne peut pas être négatif.";
+        zoneResultat.textContent = "Résultat : —";
+        infoTaux.textContent = "";
         return;
     }
 
@@ -105,6 +154,16 @@ function convertir() {
 
     if (cat === "temperature") {
         resultatCalcule = convertirTemperature(valeurNum, de, vers);
+        infoTaux.textContent = "";
+    } else if (cat === "monnaie") {
+        const liste = unitesParCategorie.monnaie;
+        const objDepart = liste.find((u) => u.code === de);
+        const objArrivee = liste.find((u) => u.code === vers);
+        if (!objDepart || !objArrivee) return;
+
+        const montantTND = valeurNum * objDepart.tauxVersTND;
+        resultatCalcule = montantTND / objArrivee.tauxVersTND;
+        infoTaux.textContent = sourceTaux;
     } else {
         const liste = unitesParCategorie[cat];
         const objDepart = liste.find((u) => u.code === de);
@@ -113,9 +172,10 @@ function convertir() {
 
         const valeurBase = valeurNum * objDepart.facteur;
         resultatCalcule = valeurBase / objArrivee.facteur;
+        infoTaux.textContent = "";
     }
 
-    zoneResultat.textContent = `Résultat : ${formaterNombre(resultatCalcule)} ${vers}`;
+    zoneResultat.textContent = `Résultat : ${formaterNombre(resultatCalcule, cat)} ${vers}`;
 }
 
 formConvertisseur.addEventListener("submit", (e) => {
@@ -136,3 +196,4 @@ btnInverser.addEventListener("click", () => {
 });
 
 remplirUnites();
+actualiserTauxMonnaie();
