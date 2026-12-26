@@ -18,6 +18,7 @@ const unitesParCategorie = {
     ]
 };
 
+const formConvertisseur = document.querySelector("#form-convertisseur");
 const selectCategorie = document.querySelector("#categorie");
 const champValeur = document.querySelector("#valeur");
 const selectDepart = document.querySelector("#unite-depart");
@@ -29,6 +30,7 @@ const zoneResultat = document.querySelector("#resultat");
 function remplirUnites() {
     const cat = selectCategorie.value;
     const liste = unitesParCategorie[cat];
+    if (!liste || liste.length === 0) return;
 
     selectDepart.innerHTML = "";
     selectArrivee.innerHTML = "";
@@ -60,17 +62,20 @@ function convertirTemperature(val, de, vers) {
         celsius = val - 273.15;
     }
 
-    if (vers === "C") {
-        return celsius;
-    }
-    if (vers === "F") {
-        return celsius * (9 / 5) + 32;
-    }
+    if (vers === "C") return celsius;
+    if (vers === "F") return celsius * (9 / 5) + 32;
     return celsius + 273.15;
 }
 
+function formaterNombre(val) {
+    if (Math.abs(val) > 0 && Math.abs(val) < 0.01) {
+        return Number(val.toPrecision(4)).toString();
+    }
+    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 4 }).format(val);
+}
+
 function convertir() {
-    const brut = champValeur.value.trim().replace(",", ".");
+    const brut = champValeur.value.trim().replace(/\s+/g, "").replace(",", ".");
     if (brut === "") {
         messageErreur.textContent = "Veuillez saisir une valeur numérique.";
         zoneResultat.textContent = "Résultat : —";
@@ -78,16 +83,23 @@ function convertir() {
     }
 
     const valeurNum = Number(brut);
-    if (Number.isNaN(valeurNum)) {
+    if (!Number.isFinite(valeurNum)) {
         messageErreur.textContent = "Valeur invalide : entrez un nombre.";
         zoneResultat.textContent = "Résultat : —";
         return;
     }
 
-    messageErreur.textContent = "";
     const cat = selectCategorie.value;
     const de = selectDepart.value;
     const vers = selectArrivee.value;
+
+    if (cat === "temperature" && de === "K" && valeurNum < 0) {
+        messageErreur.textContent = "La température en Kelvin ne peut pas être négative.";
+        zoneResultat.textContent = "Résultat : —";
+        return;
+    }
+
+    messageErreur.textContent = "";
 
     let resultatCalcule = 0;
 
@@ -95,22 +107,28 @@ function convertir() {
         resultatCalcule = convertirTemperature(valeurNum, de, vers);
     } else {
         const liste = unitesParCategorie[cat];
-        const objDepart = liste.find(function (u) { return u.code === de; });
-        const objArrivee = liste.find(function (u) { return u.code === vers; });
+        const objDepart = liste.find((u) => u.code === de);
+        const objArrivee = liste.find((u) => u.code === vers);
+        if (!objDepart || !objArrivee) return;
+
         const valeurBase = valeurNum * objDepart.facteur;
         resultatCalcule = valeurBase / objArrivee.facteur;
     }
 
-    const arrondi = Math.round(resultatCalcule * 100) / 100;
-    zoneResultat.textContent = `Résultat : ${arrondi} ${vers}`;
+    zoneResultat.textContent = `Résultat : ${formaterNombre(resultatCalcule)} ${vers}`;
 }
+
+formConvertisseur.addEventListener("submit", (e) => {
+    e.preventDefault();
+    convertir();
+});
 
 selectCategorie.addEventListener("change", remplirUnites);
 champValeur.addEventListener("input", convertir);
 selectDepart.addEventListener("change", convertir);
 selectArrivee.addEventListener("change", convertir);
 
-btnInverser.addEventListener("click", function () {
+btnInverser.addEventListener("click", () => {
     const temp = selectDepart.value;
     selectDepart.value = selectArrivee.value;
     selectArrivee.value = temp;
