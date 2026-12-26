@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertisseur — ESEN Web</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="entete">
+        <h1>Convertisseur Multi-Catégories</h1>
+        <p>Longueur, Masse et Température</p>
+    </header>
+
+    <main class="conteneur">
+        <form id="form-convertisseur" class="carte-convertisseur" action="#" method="post">
+            <fieldset>
+                <legend>Paramètres de conversion</legend>
+
+                <div class="champ">
+                    <label for="categorie">Catégorie :</label>
+                    <select id="categorie" name="categorie">
+                        <option value="longueur" selected="selected">Longueur</option>
+                        <option value="masse">Masse</option>
+                        <option value="temperature">Température</option>
+                    </select>
+                </div>
+
+                <div class="champ">
+                    <label for="valeur">Valeur à convertir :</label>
+                    <input type="text" id="valeur" name="valeur" placeholder="Ex : 100">
+                </div>
+
+                <div class="ligne-unites">
+                    <div class="champ">
+                        <label for="unite-depart">Unité de départ :</label>
+                        <select id="unite-depart" name="unite-depart"></select>
+                    </div>
+
+                    <button type="button" id="btn-inverser" class="btn-inverser">Inverser</button>
+
+                    <div class="champ">
+                        <label for="unite-arrivee">Unité d'arrivée :</label>
+                        <select id="unite-arrivee" name="unite-arrivee"></select>
+                    </div>
+                </div>
+
+                <div class="zone-resultat">
+                    <p id="message-erreur" class="erreur"></p>
+                    <p id="resultat" class="resultat">Résultat : —</p>
+                </div>
+            </fieldset>
+        </form>
+    </main>
+
+    <footer class="pied-page">
+        <p>TP Programmation Web — ESEN La Manouba</p>
+    </footer>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
